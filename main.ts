@@ -1,12 +1,16 @@
-// Harbor Lights — Spot the Difference: the hand-in program.
+// main.ts — Harbor Lights hand-in program.
 //
-// The game itself is the static site in game/ (open game/index.html in a desktop
-// browser; it needs no network and no build step). This program is what the
-// grader runs: it copies game/ and screenshots/ into the output directory and
-// writes dossier.json there with buildDossier from the vendored make.fun
-// library, so the dossier always matches the files it describes.
+// The game is a static site living in game/: it needs no build step and no
+// network, and opens straight from game/index.html in a desktop browser.
+// This program is the piece the grader runs. It assembles the deliverable
+// in the output directory — a copy of game/, a copy of screenshots/, and a
+// dossier.json describing both — using buildDossier from the vendored
+// make.fun library, so the dossier is generated from the very files it
+// describes and can never disagree with them.
 //
-// Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
+// Run it locally the same way the grader does, with MAKEFUN_OUTPUT_DIR
+// naming any scratch directory:
+//
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -14,11 +18,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const repoDir = fileURLToPath(new URL('.', import.meta.url));
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// The caps mirror the scorer's own limits for this bounty, so a local run
-// refuses anything the scorer would refuse instead of handing it in broken.
+// The caps restate the bounty's own limits, so a local run refuses an
+// over-size deliverable here instead of handing in something the scorer
+// would refuse on size alone.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -27,17 +32,20 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 
-mkdirSync(outDir, { recursive: true });
-cpSync(join(here, 'game'), join(outDir, 'game'), { recursive: true });
-mkdirSync(join(outDir, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(outDir, 'screenshots'), { recursive: true });
+function stageDeliverable(from: string, to: string): void {
+  mkdirSync(to, { recursive: true });
+  cpSync(from, to, { recursive: true });
+}
+
+stageDeliverable(join(repoDir, 'game'), join(outputDir, 'game'));
+if (existsSync(join(repoDir, 'screenshots'))) {
+  stageDeliverable(join(repoDir, 'screenshots'), join(outputDir, 'screenshots'));
 }
 
 try {
-  const dossier = buildDossier(outDir, caps);
-  writeFileSync(join(outDir, 'dossier.json'), dossier);
-  console.log(`main.ts: wrote dossier.json (${dossier.length} bytes) to ${outDir}`);
+  const dossierText = buildDossier(outputDir, caps);
+  writeFileSync(join(outputDir, 'dossier.json'), dossierText);
+  console.log(`main.ts: dossier.json written (${dossierText.length} bytes) to ${outputDir}`);
 } catch (err) {
   if (err instanceof DossierError) {
     console.error(`main.ts: dossier refused: ${err.message}`);
