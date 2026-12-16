@@ -1,106 +1,136 @@
-// game.js — the rules of the hunt: state, clicks, scoring, hints, timer.
-// Nothing here touches the DOM or the canvas; render.js draws this state
-// and main.js feeds it input, which keeps the rules testable headlessly.
+// game.js — the rules of the hunt: state, scoring, streaks, hints, scene
+// flow. Nothing here touches the DOM or the canvas; the renderer draws this
+// state and main.js feeds it input, which keeps the rules testable headlessly.
+//
+// Scoring: a find is worth 100, plus 15 for every step of the current streak
+// beyond the first. A wrong click costs 25 points, breaks the streak and
+// burns 5 seconds of the countdown. A hint costs 60 points, is limited to
+// three per scene, and pulses the spot for two and a half seconds. Clearing
+// a scene pays a time bonus of 2 points per second left on the clock.
 
 import { SCENES } from './scenes.js';
 
 export const POINTS_FIND = 100;
+export const STREAK_STEP = 15;
 export const POINTS_WRONG = -25;
-export const POINTS_HINT = -40;
-export const HINT_MS = 2000;
+export const WRONG_TIME_PENALTY = 5;
+export const POINTS_HINT = -60;
+export const HINTS_PER_SCENE = 3;
+export const HINT_MS = 2500;
+export const TIME_BONUS_PER_SECOND = 2;
 
 export class Game {
   constructor() {
-    this.resetAll();
-  }
-
-  resetAll() {
     this.sceneIndex = 0;
-    this.foundByScene = SCENES.map(() => new Set());
-    this.score = 0;
-    this.mistakes = 0;
-    this.hintIndex = -1;
-    this.hintUntil = 0;
-    this.wrong = null;
-    this.startedAt = null;   // ms timestamp of the first click
-    this.finishedAt = null;  // ms timestamp of the last find
-    this.message = 'Find all 7 differences in this scene.';
+    this.totalScore = 0;
+    this.totalFound = 0;
+    this.status = 'playing'; // playing | cleared | timeup | finished
+    this.loadScene(0);
   }
 
-  get scene() { return SCENES[this.sceneIndex]; }
-  get found() { return this.foundByScene[this.sceneIndex]; }
-  get finished() { return this.finishedAt !== null; }
-  remaining() { return this.scene.diffs.length - this.found.size; }
-  totalFound() { return this.foundByScene.reduce((n, s) => n + s.size, 0); }
+  get scene() {
+    return SCENES[this.sceneIndex];
+  }
 
-  gotoScene(i) {
-    if (i < 0 || i >= SCENES.length) return;
-    this.sceneIndex = i;
-    this.hintIndex = -1;
-    this.message = `Scene ${i + 1}: ${this.scene.title} — ${this.remaining()} difference${this.remaining() === 1 ? '' : 's'} to find.`;
+  loadScene(index) {
+    this.sceneIndex = index;
+    this.found = this.scene.differences.map(() => false);
+    this.streak = 0;
+    this.bestStreak = 0;
+    this.mistakes = 0;
+    this.hintsLeft = HINTS_PER_SCENE;
+    this.secondsLeft = this.scene.timeLimit;
+    this.sceneScore = 0;
+    this.status = 'playing';
   }
 
   restartScene() {
-    this.found.clear();
-    this.hintIndex = -1;
-    if (this.finished) this.resetAll();
-    this.message = `Scene restarted — find all ${this.scene.diffs.length} differences.`;
+    this.totalScore -= this.sceneScore;
+    this.totalFound -= this.found.filter(Boolean).length;
+    this.loadScene(this.sceneIndex);
   }
 
-  // A click in panel coordinates (side: 0 left panel, 1 right panel, used
-  // only to place the wrong-click cross). Returns 'found' | 'wrong' | 'done'.
-  click(x, y, nowMs, side = 0) {
-    if (this.finished) return 'done';
-    if (this.startedAt === null) this.startedAt = nowMs;
-    const hit = this.scene.diffs.findIndex((d, i) => {
-      if (this.found.has(i)) return false;
-      const dx = x - d.x, dy = y - d.y;
-      return dx * dx + dy * dy <= (d.r + 8) * (d.r + 8);
-    });
-    if (hit >= 0) {
-      this.found.add(hit);
-      this.hintIndex = -1;
-      this.score += POINTS_FIND;
-      const label = this.scene.diffs[hit].label;
-      if (this.remaining() === 0) {
-        if (this.totalFound() === 21) {
-          this.finishedAt = nowMs;
-          this.message = `Finished! You found ${label} — and every other difference too.`;
-        } else {
-          this.message = `Scene clear! Last one: ${label}. Press N for the next scene.`;
-        }
-      } else {
-        this.message = `Found: ${label}. ${this.remaining()} to go.`;
+  get foundCount() {
+    return this.found.filter(Boolean).length;
+  }
+
+  get remaining() {
+    return this.found.length - this.foundCount;
+  }
+
+  // A click in panel coordinates. Returns {kind:'found', index, points},
+  // {kind:'already'}, {kind:'miss'} or {kind:'idle'} when not playing.
+  click(x, y) {
+    if (this.status !== 'playing') return { kind: 'idle' };
+    const diffs = this.scene.differences;
+    for (let i = 0; i < diffs.length; i++) {
+      const d = diffs[i];
+      const dist = Math.hypot(x - d.x, y - d.y);
+      if (dist <= Math.max(d.r, 13)) {
+        if (this.found[i]) return { kind: 'already', index: i };
+        this.found[i] = true;
+        this.streak += 1;
+        this.bestStreak = Math.max(this.bestStreak, this.streak);
+        const points = POINTS_FIND + STREAK_STEP * (this.streak - 1);
+        this.sceneScore += points;
+        this.totalScore += points;
+        this.totalFound += 1;
+        if (this.remaining === 0) this.clearScene();
+        return { kind: 'found', index: i, points };
       }
-      return 'found';
     }
+    this.streak = 0;
     this.mistakes += 1;
-    this.score = Math.max(0, this.score + POINTS_WRONG);
-    this.wrong = { side, x, y, until: nowMs + 700 };
-    this.message = 'Not a difference — that cost 25 points. Look closer!';
-    return 'wrong';
+    this.sceneScore += POINTS_WRONG;
+    this.totalScore += POINTS_WRONG;
+    this.secondsLeft = Math.max(0, this.secondsLeft - WRONG_TIME_PENALTY);
+    if (this.secondsLeft === 0) this.status = 'timeup';
+    return { kind: 'miss' };
   }
 
-  hint(nowMs) {
-    if (this.finished) return -1;
-    const open = this.scene.diffs.map((d, i) => i).filter((i) => !this.found.has(i));
-    if (open.length === 0) return -1;
-    this.hintIndex = open[0];
-    this.hintUntil = nowMs + HINT_MS;
-    this.score = Math.max(0, this.score + POINTS_HINT);
-    this.message = 'A hint glows gold for two seconds — that cost 40 points.';
-    return this.hintIndex;
+  useHint() {
+    if (this.status !== 'playing' || this.hintsLeft <= 0) return null;
+    const index = this.found.findIndex((f) => !f);
+    if (index === -1) return null;
+    this.hintsLeft -= 1;
+    this.sceneScore += POINTS_HINT;
+    this.totalScore += POINTS_HINT;
+    return { index, diff: this.scene.differences[index] };
   }
 
-  elapsedMs(nowMs) {
-    if (this.startedAt === null) return 0;
-    return (this.finishedAt ?? nowMs) - this.startedAt;
+  clearScene() {
+    const bonus = Math.floor(this.secondsLeft) * TIME_BONUS_PER_SECOND;
+    this.sceneScore += bonus;
+    this.totalScore += bonus;
+    this.lastBonus = bonus;
+    this.status = this.sceneIndex === SCENES.length - 1 ? 'finished' : 'cleared';
   }
 
-  timeText(nowMs = 0) {
-    const total = Math.floor(this.elapsedMs(nowMs || (this.finishedAt ?? 0)) / 1000);
-    const mm = String(Math.floor(total / 60)).padStart(2, '0');
-    const ss = String(total % 60).padStart(2, '0');
-    return `${mm}:${ss}`;
+  // Star rating for a cleared scene: 3 for a clean fast run, fewer for
+  // mistakes, hints and a nearly empty clock.
+  starRating() {
+    let stars = 3;
+    if (this.mistakes >= 2) stars -= 1;
+    if (this.mistakes >= 5) stars -= 1;
+    if (this.secondsLeft < this.scene.timeLimit * 0.15) stars = Math.min(stars, 2);
+    return Math.max(1, stars);
+  }
+
+  tick(seconds) {
+    if (this.status !== 'playing') return;
+    this.secondsLeft = Math.max(0, this.secondsLeft - seconds);
+    if (this.secondsLeft === 0) this.status = 'timeup';
+  }
+
+  nextScene() {
+    if (this.sceneIndex < SCENES.length - 1) this.loadScene(this.sceneIndex + 1);
+  }
+
+  prevScene() {
+    if (this.sceneIndex > 0) this.loadScene(this.sceneIndex - 1);
+  }
+
+  jumpToScene(index) {
+    if (index >= 0 && index < SCENES.length) this.loadScene(index);
   }
 }
