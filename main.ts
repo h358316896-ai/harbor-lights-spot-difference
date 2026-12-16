@@ -13,7 +13,7 @@
 //
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -40,6 +40,8 @@ function stageDeliverable(from: string, to: string): void {
 stageDeliverable(join(repoDir, 'game'), join(outputDir, 'game'));
 if (existsSync(join(repoDir, 'screenshots'))) {
   stageDeliverable(join(repoDir, 'screenshots'), join(outputDir, 'screenshots'));
+  const shotCount = readdirSync(join(outputDir, 'screenshots')).length;
+  console.log(`main.ts: staged game/ and ${shotCount} screenshot(s)`);
 }
 
 try {
