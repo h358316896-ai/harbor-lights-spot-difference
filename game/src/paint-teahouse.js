@@ -2,7 +2,7 @@
 //
 // Misty ridges behind a wooden teahouse: curved roof, round window, a tea
 // garden in rows, two stone lanterns, a maple, and a koi pond in front.
-// Nine differences, a step subtler than the harbor.
+// Ten differences, a step subtler than the harbor.
 
 import {
   PANEL_W, PANEL_H, fillRect, fillCircle, fillEllipse, fillPoly, drawLine,
@@ -19,6 +19,7 @@ export const TEAHOUSE_DIFFERENCES = [
   { x: 238, y: 216, r: 12, note: 'the teapot leaves the veranda table' },
   { x: 286, y: 338, r: 12, note: 'one stepping stone is missing' },
   { x: 196, y: 150, r: 13, note: 'the hanging banner changes colour' },
+  { x: 448, y: 312, r: 10, note: 'one glint leaves the koi pond surface' },
 ];
 
 function paintRidge(g, baseY, peakY, color, peaks) {
@@ -126,7 +127,8 @@ export function paintTeahouse(g, v) {
   paintKoi(g, 336, 330, '#e8e4da', -1);
   paintKoi(g, 420, 332, '#c0392b', 1);
   fillCircle(g, 322, 308, 4, 'rgba(255,255,255,0.5)');
-  fillCircle(g, 448, 312, 3, 'rgba(255,255,255,0.45)');
+  // Difference 10: the small glint at (448, 312) is gone in the copy.
+  if (v === 0) fillCircle(g, 448, 312, 3, 'rgba(255,255,255,0.45)');
 
   // Stepping stones to the door — difference 8: one stone missing.
   const stones = [[238, 330], [262, 342], [286, 338], [308, 348]];

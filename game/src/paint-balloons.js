@@ -1,6 +1,6 @@
 // paint-balloons.js — Scene 5: Balloon Festival at Dawn.
 //
-// The hardest scene: ten small differences over a dawn sky full of hot air
+// The hardest sky scene: eleven small differences over a dawn sky full of hot air
 // balloons, layered clouds, a bird flock, patchwork fields, tents and flag
 // bunting below. Shade shifts and single missing details, nothing bold.
 
@@ -20,6 +20,7 @@ export const BALLOONS_DIFFERENCES = [
   { x: 470, y: 128, r: 20, note: 'the striped balloon turns to dots' },
   { x: 198, y: 289, r: 10, note: 'one bunting flag changes colour' },
   { x: 60, y: 200, r: 13, note: 'the far balloon changes colour' },
+  { x: 488, y: 320, r: 10, note: 'one festival-goer leaves the field edge' },
 ];
 
 function paintBalloon(g, x, y, r, stripes, withBasket, dotted) {
@@ -105,8 +106,10 @@ export function paintBalloons(g, v) {
     fillPoly(g, [[x, 285], [x + 9, 285], [x + 4.5, 294]], c);
   });
 
-  // Tiny crowd dots along the field edge.
+  // Tiny crowd dots along the field edge — difference 11: the last figure
+  // at (488, 316) is gone in the copy.
   for (const [x, c] of [[140, '#31456e'], [158, '#c0392b'], [330, '#5d4a68'], [348, '#31456e'], [366, '#e2703a'], [488, '#3f5a46']]) {
+    if (v === 1 && x === 488) continue;
     fillCircle(g, x, 316, 3, c);
     fillRect(g, x - 2.4, 318, 4.8, 8, c);
   }

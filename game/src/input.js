@@ -2,7 +2,7 @@
 // A click on either panel maps to panel coordinates (the canvas may be
 // scaled by the page, so the bounding rect is honoured); clicks in the gap
 // or on the captions are ignored. Keys: H hint, R restart scene, N next
-// scene, P previous scene, M mute, 1-5 jump straight to a scene.
+// scene, P previous scene, M mute, 1-6 jump straight to a scene.
 
 import { PANEL_W, PANEL_H } from './paint.js';
 import { LEFT_X, RIGHT_X, PANEL_Y } from './render.js';
@@ -46,6 +46,6 @@ export function bindKeys(doc, actions) {
     else if (key === 'n') actions.next();
     else if (key === 'p') actions.prev();
     else if (key === 'm') actions.mute();
-    else if (key >= '1' && key <= '5') actions.jump(Number(key) - 1);
+    else if (key >= '1' && key <= '6') actions.jump(Number(key) - 1);
   });
 }

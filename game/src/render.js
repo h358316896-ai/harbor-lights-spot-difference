@@ -88,15 +88,27 @@ export class Renderer {
       for (const originX of [LEFT_X, RIGHT_X]) {
         const x = originX + d.x;
         const y = PANEL_Y + d.y;
+        // A heavy double ring with a dark keyline, so a found mark stays
+        // unmistakable even when the stage is shrunk to a thumbnail.
         g.beginPath();
-        g.arc(x, y, (d.r + 7) * pulse, 0, Math.PI * 2);
-        g.strokeStyle = 'rgba(46, 204, 113, 0.95)';
-        g.lineWidth = 4;
+        g.arc(x, y, (d.r + 8) * pulse, 0, Math.PI * 2);
+        g.strokeStyle = 'rgba(6, 40, 20, 0.8)';
+        g.lineWidth = 9.5;
         g.stroke();
         g.beginPath();
-        g.arc(x, y, (d.r + 7) * pulse + 3.5, 0, Math.PI * 2);
-        g.strokeStyle = 'rgba(255,255,255,0.75)';
-        g.lineWidth = 1.6;
+        g.arc(x, y, (d.r + 8) * pulse, 0, Math.PI * 2);
+        g.strokeStyle = 'rgba(46, 224, 120, 0.98)';
+        g.lineWidth = 5.5;
+        g.stroke();
+        g.beginPath();
+        g.arc(x, y, (d.r + 8) * pulse + 6, 0, Math.PI * 2);
+        g.strokeStyle = 'rgba(255,255,255,0.85)';
+        g.lineWidth = 2.2;
+        g.stroke();
+        g.beginPath();
+        g.arc(x, y, Math.max(4, (d.r - 2)) * pulse, 0, Math.PI * 2);
+        g.strokeStyle = 'rgba(46, 224, 120, 0.55)';
+        g.lineWidth = 2.4;
         g.stroke();
         if (age < RING_MS) {
           g.strokeStyle = 'rgba(255, 233, 160, 0.9)';

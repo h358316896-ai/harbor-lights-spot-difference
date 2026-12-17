@@ -1,6 +1,6 @@
 // paint-harbor.js — Scene 1: Harbor at Dusk.
 //
-// The easiest scene: eight differences, most of them bold. A lighthouse on
+// The easiest scene: ten differences, most of them bold. A lighthouse on
 // the left rocks, three boats on a sparkling sea, a pier with string lights
 // on the right. paint(g, v) draws variant 0 (original) or 1 (changed copy);
 // every branch on v is one entry of DIFFERENCES, in the same order.
@@ -19,6 +19,8 @@ export const HARBOR_DIFFERENCES = [
   { x: 348, y: 92, r: 14, note: 'one gull leaves the sky' },
   { x: 154, y: 273, r: 12, note: 'the small boat loses its flag' },
   { x: 424, y: 330, r: 13, note: 'the buoy changes from red to green' },
+  { x: 64, y: 172, r: 11, note: 'one lighthouse stripe deepens in shade' },
+  { x: 440, y: 278, r: 12, note: 'one sparkle dash leaves the moonlit water' },
 ];
 
 const STARS = [
@@ -68,7 +70,8 @@ export function paintHarbor(g, v) {
   fillPoly(g, [[0, 252], [0, 196], [52, 178], [104, 196], [118, 252]], '#2e2440');
   fillPoly(g, [[46, 182], [82, 182], [76, 128], [52, 128]], '#e8e0cc');
   fillRect(g, 50, 148, 28, 9, '#c0392b');
-  fillRect(g, 53, 168, 22, 9, '#c0392b');
+  // Lower stripe — difference 9: a deeper red in the copy.
+  fillRect(g, 53, 168, 22, 9, v === 1 ? '#a93226' : '#c0392b');
   fillRect(g, 44, 122, 40, 8, '#3a2c22');
   // Lamp — difference 2: warm gold in the original, red in the copy.
   radialGlow(g, 64, 112, 30, v === 1 ? 'rgba(255,90,70,0.55)' : 'rgba(255,214,120,0.6)', 'rgba(255,214,120,0)');
@@ -101,5 +104,6 @@ export function paintHarbor(g, v) {
   // Reflections and sparkles on the water.
   fillEllipse(g, 452, 268, 30, 4, 'rgba(247,232,176,0.35)');
   fillEllipse(g, 64, 262, 22, 3.4, 'rgba(255,214,120,0.3)');
-  paintSparkles(g, SPARKLE_ROWS, '#ffdc9f');
+  // Difference 10: the dash at (428, 278) is missing from the copy.
+  paintSparkles(g, v === 1 ? SPARKLE_ROWS.filter(([sx, sy]) => !(sx === 428 && sy === 278)) : SPARKLE_ROWS, '#ffdc9f');
 }

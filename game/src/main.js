@@ -162,7 +162,7 @@ document.querySelectorAll('[data-scene]').forEach((tab) => {
 hud.el.overlayNext.addEventListener('click', handleNext);
 hud.el.overlayReplay.addEventListener('click', () => {
   if (game.status === 'finished') {
-    // A full replay starts a fresh run of all five scenes.
+    // A full replay starts a fresh run of all six scenes.
     game.totalScore = 0;
     game.totalFound = 0;
     startScene(0);

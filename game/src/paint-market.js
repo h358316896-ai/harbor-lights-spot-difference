@@ -2,7 +2,7 @@
 //
 // A crowded lane after dark: striped awnings, strings of paper lanterns, a
 // fruit cart, steam curling off a noodle stall, silhouetted shoppers and a
-// cat watching from a rooftop. Nine differences.
+// cat watching from a rooftop. Ten differences.
 
 import {
   PANEL_W, PANEL_H, fillRect, fillCircle, fillEllipse, fillPoly, drawLine,
@@ -19,6 +19,7 @@ export const MARKET_DIFFERENCES = [
   { x: 190, y: 303, r: 12, note: 'one shopper loses their hat' },
   { x: 382, y: 44, r: 12, note: 'one star is missing' },
   { x: 238, y: 246, r: 13, note: 'the noodle stall lantern goes out' },
+  { x: 464, y: 238, r: 11, note: 'one lemon on the cart turns gold' },
 ];
 
 const STARS = [[40, 30], [120, 52], [210, 26], [300, 58], [382, 44], [470, 30], [520, 64]];
@@ -116,7 +117,8 @@ export function paintMarket(g, v) {
   for (const [x, y] of pile) fillCircle(g, x, y, 8.5, apple);
   fillCircle(g, 428, 238, 8.5, '#e8b13c');
   fillCircle(g, 446, 240, 8.5, '#e8b13c');
-  fillCircle(g, 464, 238, 8.5, '#e2703a');
+  // Difference 10: the odd orange fruit ripens to gold in the copy.
+  fillCircle(g, 464, 238, 8.5, v === 1 ? '#d9a441' : '#e2703a');
 
   // Tall sign on the right — difference 6: its gold dot is gone in the copy.
   fillRect(g, 462, 118, 16, 62, '#7a2430');

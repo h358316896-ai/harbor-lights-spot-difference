@@ -2,7 +2,7 @@
 //
 // Blue-hour rain on a cobbled lane: a bookshop with glowing windows and a
 // cat on the sill, three lamp posts mirrored in the wet street, umbrella
-// silhouettes, a bicycle, puddle ripples. Nine differences, deliberately
+// silhouettes, a bicycle, puddle ripples. Ten differences, deliberately
 // subtler — shades, small props, one missing ripple.
 
 import {
@@ -20,6 +20,7 @@ export const BOOKSHOP_DIFFERENCES = [
   { x: 84, y: 108, r: 13, note: 'the hanging sign changes colour' },
   { x: 214, y: 176, r: 11, note: 'one book leaves the top shelf stack' },
   { x: 96, y: 314, r: 11, note: 'one rain boot changes colour' },
+  { x: 268, y: 214, r: 10, note: 'the shop door loses its brass knob' },
 ];
 
 const RAIN = [];
@@ -91,9 +92,9 @@ export function paintBookshop(g, v) {
     drawLine(g, 215, 212, 206, 205, '#1c2233', 2.2);
   }
   fillRect(g, 66, 222, 216, 6, '#2a2f47');
-  // Door.
+  // Door — difference 10: its brass knob is gone in the copy.
   fillRect(g, 240, 168, 34, 86, '#4a3423');
-  fillCircle(g, 268, 214, 2.6, '#e8b13c');
+  if (v === 0) fillCircle(g, 268, 214, 2.6, '#e8b13c');
 
   // Lamp posts — difference 3: the middle lamp is out in the copy.
   paintLampPost(g, 330, 254, true);

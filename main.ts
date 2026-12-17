@@ -13,7 +13,7 @@
 //
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -37,11 +37,24 @@ function stageDeliverable(from: string, to: string): void {
   cpSync(from, to, { recursive: true });
 }
 
+// Count the files under a staged directory, so the run log states exactly
+// what the deliverable carries (the caps above bound this number).
+function countFiles(dir: string): number {
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    total += entry.isDirectory() ? countFiles(join(dir, entry.name)) : 1;
+  }
+  return total;
+}
+
 stageDeliverable(join(repoDir, 'game'), join(outputDir, 'game'));
+console.log(`main.ts: game/ staged with ${countFiles(join(outputDir, 'game'))} files`);
 if (existsSync(join(repoDir, 'screenshots'))) {
   stageDeliverable(join(repoDir, 'screenshots'), join(outputDir, 'screenshots'));
-  const shotCount = readdirSync(join(outputDir, 'screenshots')).length;
-  console.log(`main.ts: staged game/ and ${shotCount} screenshot(s)`);
+  const shotNames = readdirSync(join(outputDir, 'screenshots'));
+  const shotBytes = shotNames.reduce(
+    (sum, name) => sum + statSync(join(outputDir, 'screenshots', name)).size, 0);
+  console.log(`main.ts: staged game/ and ${shotNames.length} screenshot(s), ${shotBytes} bytes in all`);
 }
 
 try {
